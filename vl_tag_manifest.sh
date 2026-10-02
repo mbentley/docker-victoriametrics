@@ -111,7 +111,8 @@ ALL_EXPECTED_TAGS="${EXPECTED_MAJOR_MINOR_TAGS} ${EXPECTED_MAJOR_TAGS}"
 LATEST_MAJOR_MINOR_TAG="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | awk -F 'v' '{print $2}' | awk -F '.' '{print $1 "." $2}' | sort --version-sort -ru | grep -v -- -cluster | head -n 1)"
 
 # get full tag name, sorted by version so we can extract the latest major.minor.bugfix tag
-VM_RELEASES="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | grep -v -- -cluster | sort --version-sort -r)"
+#VM_RELEASES="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | grep -v -- -cluster | sort --version-sort -r)"
+VM_RELEASES="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | grep -v -- -cluster | sort --version-sort -r | grep -v "v1.52.1")"
 
 # load env_parallel
 . "$(command -v env_parallel.bash)"
