@@ -103,7 +103,7 @@ EXPECTED_MAJOR_TAGS="$(echo "${EXPECTED_MAJOR_MINOR_TAGS}" | tr " " "\n" | awk -
 ALL_EXPECTED_TAGS="${EXPECTED_MAJOR_MINOR_TAGS} ${EXPECTED_MAJOR_TAGS}"
 
 # get the latest tag
-LATEST_MAJOR_MINOR_TAG="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | awk -F 'v' '{print $2}' | awk -F '.' '{print $1 "." $2}' | sort --version-sort -ru | grep -v -- -cluster | head -n 1)"
+LATEST_MAJOR_MINOR_TAG="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | awk -F '.' '{print $1 "." $2}' | sort --version-sort -ru | grep -v -- -cluster | head -n 1)"
 
 # get full tag name, sorted by version so we can extract the latest major.minor.bugfix tag
 VM_RELEASES="$(echo "${GITHUB_RELEASES}" | jq -r '.[]|.tag_name' | grep -v -- -cluster | sort --version-sort -r)"
