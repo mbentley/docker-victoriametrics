@@ -2,6 +2,13 @@
 
 set -e
 
+# make sure regctl is available
+if ! command -v regctl >/dev/null
+then
+  echo "ERROR: regctl is not installed"
+  exit 1
+fi
+
 tag_manifest() {
   # set this again for use in parallel
   set -e
@@ -44,20 +51,6 @@ tag_manifest() {
     exit 1
   fi
 
-  # get digest for image
-  echo -n "Getting digest for victoriametrics/victoria-logs:${TRIMMED_TAG} from Docker Hub..."
-  AMD64_TAG_DIGEST="$(docker buildx imagetools inspect --raw "victoriametrics/victoria-logs:${TRIMMED_TAG}" | jq -r '.manifests | .[] | select((.platform.architecture == "amd64") and (.platform.os == "linux")) | .digest')"
-  ARM64_TAG_DIGEST="$(docker buildx imagetools inspect --raw "victoriametrics/victoria-logs:${TRIMMED_TAG}" | jq -r '.manifests | .[] | select((.platform.architecture == "arm64") and (.platform.os == "linux")) | .digest')"
-
-  # check to see if we got a tag digest
-  if [ -z "${AMD64_TAG_DIGEST}" ] || [ -z "${ARM64_TAG_DIGEST}" ]
-  then
-    echo -e "error\nERROR: AMD64_TAG_DIGEST or ARM64_TAG_DIGEST not set!"
-    exit 1
-  fi
-
-  echo "done"
-
   # see if we want a MAJOR.MINOR or just MAJOR tag
   if [ "${MAJOR_ONLY}" = "true" ]
   then
@@ -82,17 +75,18 @@ tag_manifest() {
     exit 1
   fi
 
-  # create the new manifest and push the manifest to docker hub
-  echo -n "Create new manifest and push to Docker Hub..."
-  docker buildx imagetools create --progress plain -t "mbentley/victoria-logs:${DESTINATION_TAG}" "victoriametrics/victoria-logs@${AMD64_TAG_DIGEST}" "victoriametrics/victoria-logs@${ARM64_TAG_DIGEST}"
+  # copy the upstream image as-is (all platforms, same digest); no-op if the tag already matches
+  echo -n "Copying victoriametrics/victoria-logs:${TRIMMED_TAG} to mbentley/victoria-logs:${DESTINATION_TAG}..."
+  regctl image copy "victoriametrics/victoria-logs:${TRIMMED_TAG}" "mbentley/victoria-logs:${DESTINATION_TAG}" >/dev/null
+
   # only tag latest for major.minor tags (not major-only tags)
   if [ "${MAJOR_ONLY}" != "true" ] && [ "${DESTINATION_TAG}" == "${LATEST_MAJOR_MINOR_TAG}" ]
   then
-    # also tag this as latest
-    docker buildx imagetools create --progress plain -t "mbentley/victoria-logs:latest" "victoriametrics/victoria-logs@${AMD64_TAG_DIGEST}" "victoriametrics/victoria-logs@${ARM64_TAG_DIGEST}"
+    # also tag this as latest (same-repo copy; only the manifest is written)
+    regctl image copy "mbentley/victoria-logs:${DESTINATION_TAG}" "mbentley/victoria-logs:latest" >/dev/null
   fi
 
-  echo -e "done\n"
+  echo -e "done ($(regctl image digest "mbentley/victoria-logs:${DESTINATION_TAG}"))\n"
 }
 
 # query for the github releases
